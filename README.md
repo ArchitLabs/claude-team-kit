@@ -18,7 +18,7 @@ claude-team-kit/
 │   ├── kit-status/
 │   │   └── SKILL.md         /team-kit:kit-status, what the kit holds and what is still TODO
 │   └── standards/
-│       └── SKILL.md         our coding standards, loaded only when Claude works on code
+│       └── SKILL.md         our coding standards; `paths` names the files that activate it
 ├── agents/
 │   └── plan-checker.md      team-kit:plan-checker, checks a proposed part against the plan
 ├── bin/
@@ -55,8 +55,9 @@ After you edit the plugin's files in a running session, run `/reload-plugins`.
 applies it to the code in front of it.
 
 - **When it loads.** `paths` lists the files that activate it (`**/*.py`, `**/*.ts`, `**/*.sh`), relative to the
-  folder the session starts in. Until Claude reads or edits a matching file, the skill is not offered, so a session
-  that only edits docs leaves it out.
+  folder the session starts in. In our own try (Claude Code 2.1.332, `claude --plugin-dir .`), Claude listed
+  `team-kit:standards` among its skills before it had read any file. Reading `tools/plan_table.py` did not load the
+  skill; asking for a review of that file did.
 - **How it is written.** The first line says what to do. The rules are a numbered list inside `<rules>` tags, so a
   review can cite them by number. One `<example>` shows a before and an after, and `<output_format>` says what a review
   looks like. The body stays short: once a skill loads, every line of it stays in the conversation.
