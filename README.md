@@ -35,7 +35,8 @@ claude-team-kit/
 │   ├── tickets_server.py    a local stand-in for our ticket system's server
 │   └── tickets.json         the stand-in's sample tickets
 ├── hooks/
-│   └── hooks.json           our safety rules: the events they run on and the scripts they run
+│   ├── hooks.json           our safety rules (events and scripts) and the mod's module
+│   └── kit-pane.js          the mod: the kit pane and /kit
 ├── scripts/                 the hooks' scripts (Python, standard library only)
 ├── tools/
 │   └── plan_table.py        lists the plan's TODO rows; not part of the plugin
@@ -241,6 +242,50 @@ Make rows() in tools/plan_table.py number each row, like "1. Release, rollback a
 ```
 
 To start again, `git checkout -- . && git clean -fd`.
+
+## Kit pane
+
+`hooks/kit-pane.js` is a mod: JavaScript event handlers that Claude Code runs inside its own process. The `modules`
+key in `hooks/hooks.json` names the file, and that is what makes the plugin a mod. It adds a pane that lists which of
+our team's rules fired in this session, and a `/kit` command that opens it.
+
+| What fired | What the mod sees | Its row in the pane |
+|---|---|---|
+| One of our skills loaded | a `tool.call` to the Skill tool, named `team-kit:<skill>` | `skill    team-kit:standards` |
+| One of our subagents started | a `tool.call` to the Agent tool, named `team-kit:<agent>` | `subagent team-kit:reviewer-security` |
+| A hook or a permission rule refused a tool call | the call's result holds `deny` | `refused  Bash: <the reason's first line>` |
+
+- **With or without hooks.** A `PreToolUse` hook in a plugin runs after the mod passes the call on, so the mod sees
+  its decision in the result. A refusal gets a row; a hook that lets the call through leaves nothing to see. With no
+  hook in the kit, the pane lists skills and subagents only.
+- **It only watches.** Every hook passes its event on unchanged. A subagent that preloads a skill with `skills:` does
+  not call the Skill tool, so `reviewer-standards` shows as one subagent row.
+- **When it counts.** From the moment the mod loads. An edit to `kit-pane.js` during a session reloads it, and the
+  list starts again.
+- **Where it draws.** A pane is a framed region above the prompt, or a sidebar beside the transcript in a wide
+  fullscreen terminal. `/kit` opens it, also while Claude is working. `claude -p` runs the hooks and draws nothing.
+
+### Try the kit pane
+
+Mods need Claude Code 2.1.287 or later.
+
+```bash
+claude plugin validate .
+claude plugin test
+CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude --plugin-dir .
+```
+
+`claude plugin validate .` lists the events the mod handles and the calls it makes. `claude plugin test` runs
+`tests/kit-pane.test.ts` with no session, sign-in or network: it fires tool calls through the mod and checks the pane
+and `/kit`. Then, in the session:
+
+```text
+/kit
+Review tools/plan_table.py against our coding standards, then have the reviewer-security subagent check it. Change no file.
+```
+
+From the docs: https://code.claude.com/docs/en/plugins/mods/overview, and the pages it links for creating a mod,
+drawing, events and tests.
 
 ## Why a plugin
 
