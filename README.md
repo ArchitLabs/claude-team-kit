@@ -5,7 +5,7 @@ Our engineering team's shared Claude Code setup, packaged as one plugin that eve
 The plugin is called `team-kit`. The repository is `claude-team-kit`, but a plugin name may not start with
 `claude-`: `claude plugin validate` refuses it, so a plugin cannot pass as one of Anthropic's own.
 
-It is built one part at a time. Today it holds one skill, one agent and one command-line tool; the plan below says
+It is built one part at a time. Today it holds two skills, one agent and one command-line tool; the plan below says
 what comes next.
 
 ## What is in it
@@ -15,12 +15,16 @@ claude-team-kit/
 ├── .claude-plugin/
 │   └── plugin.json          the manifest: the plugin's name, version and description
 ├── skills/
-│   └── kit-status/
-│       └── SKILL.md         /team-kit:kit-status, what the kit holds and what is still TODO
+│   ├── kit-status/
+│   │   └── SKILL.md         /team-kit:kit-status, what the kit holds and what is still TODO
+│   └── standards/
+│       └── SKILL.md         our coding standards, loaded only when Claude works on code
 ├── agents/
 │   └── plan-checker.md      team-kit:plan-checker, checks a proposed part against the plan
 ├── bin/
 │   └── kit-status           a tool on the PATH of Claude's shell while the plugin is enabled
+├── tools/
+│   └── plan_table.py        lists the plan's TODO rows; not part of the plugin
 ├── LICENSE                  MIT
 └── .claude/
     └── commands/
@@ -40,9 +44,26 @@ Then, in the session:
 
 ```text
 /team-kit:kit-status
+Review tools/plan_table.py before I commit it. Fix what you find, then run it.
 ```
 
 After you edit the plugin's files in a running session, run `/reload-plugins`.
+
+## Our coding standards
+
+`skills/standards/SKILL.md` holds the rules our team keeps repeating in code review. It is reference content: Claude
+applies it to the code in front of it.
+
+- **When it loads.** `paths` lists the files that activate it (`**/*.py`, `**/*.ts`, `**/*.sh`), relative to the
+  folder the session starts in. Until Claude reads or edits a matching file, the skill is not offered, so a session
+  that only edits docs leaves it out.
+- **How it is written.** The first line says what to do. The rules are a numbered list inside `<rules>` tags, so a
+  review can cite them by number. One `<example>` shows a before and an after, and `<output_format>` says what a review
+  looks like. The body stays short: once a skill loads, every line of it stays in the conversation.
+- **What it is not.** A rule that must hold every time, such as running the tests before the work is called done, is a
+  hook (row 5), not a line in this skill.
+
+`tools/plan_table.py` was written before the standards existed. It is the first code they review.
 
 ## Why a plugin
 
@@ -64,7 +85,7 @@ Checked against the docs. Row 5 was a skill in the first draft; it is a hook.
 
 | # | What we keep repeating | Becomes | Why | Status |
 |---|---|---|---|---|
-| 1 | Our coding standards, whenever Claude writes or reviews code | Skill: `skills/standards` | Reference material Claude loads when it is relevant, not on every turn | TODO |
+| 1 | Our coding standards, whenever Claude writes or reviews code | Skill: `skills/standards` | Reference material Claude loads when it is relevant, not on every turn | done |
 | 2 | Release, rollback and on-call handoff steps | Skills: `skills/runbooks/*` | A procedure we paste in for the third time | TODO |
 | 3 | Reviewing a change for standards, tests and security | Subagents: `agents/reviewer-*` | Their own context; the one who wrote the change is not the one who checks it | TODO |
 | 4 | Never write to protected paths, never commit a secret, never run a dangerous command | Hooks: `hooks/hooks.json` | It must happen every time, without asking | TODO |
@@ -97,6 +118,8 @@ place.
 - Extend Claude Code (when to use what): https://code.claude.com/docs/en/features-overview
 - Create a plugin: https://code.claude.com/docs/en/plugins/create
 - Plugin components: https://code.claude.com/docs/en/plugins/components
+- Skills: https://code.claude.com/docs/en/skills
+- Prompting best practices: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
 - Plugin manifest reference: https://code.claude.com/docs/en/plugins/manifest-reference
 - Plugin commands reference: https://code.claude.com/docs/en/plugins/cli-reference
 - Doctolib case study: https://claude.com/customers/doctolib
