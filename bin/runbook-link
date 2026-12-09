@@ -1,0 +1,21 @@
+#!/bin/bash
+# runbook-link: print a claude-cli:// link that opens Claude Code in this repository with a runbook prompt filled in.
+# Put the link in an alert, a dashboard or a runbook page. Nothing is sent until the engineer presses Enter.
+#   runbook-link <release|rollback|handoff> [details]
+# The link names the GitHub repository (repo=owner/name), so it opens each engineer's own clone.
+set -euo pipefail
+case "${1:-}" in
+  release|rollback|handoff) ;;
+  *) echo "usage: runbook-link <release|rollback|handoff> [details]" >&2; exit 2 ;;
+esac
+repo="${RUNBOOK_REPO:-ArchitLabs/claude-team-kit}"
+python3 - "$repo" "/team-kit:runbooks $*" <<'PY'
+import sys
+import urllib.parse
+
+repo, prompt = sys.argv[1], sys.argv[2]
+q = urllib.parse.quote(prompt, safe="-_.!~*'()")       # the characters encodeURIComponent leaves as they are
+if len(q) > 5000:
+    sys.exit("runbook-link: the prompt is over the link's 5,000-character limit")
+print(f"claude-cli://open?repo={repo}&q={q}")
+PY

@@ -5,7 +5,7 @@ Our engineering team's shared Claude Code setup, packaged as one plugin that eve
 The plugin is called `team-kit`. The repository is `claude-team-kit`, but a plugin name may not start with
 `claude-`: `claude plugin validate` refuses it, so a plugin cannot pass as one of Anthropic's own.
 
-It is built one part at a time. Today it holds two skills, four agents and one command-line tool; the plan below says
+It is built one part at a time. Today it holds three skills, four agents and two command-line tools; the plan below says
 what comes next.
 
 ## What is in it
@@ -17,6 +17,9 @@ claude-team-kit/
 ├── skills/
 │   ├── kit-status/
 │   │   └── SKILL.md         /team-kit:kit-status, what the kit holds and what is still TODO
+│   ├── runbooks/
+│   │   ├── SKILL.md         /team-kit:runbooks, which runbook is for which task
+│   │   └── *.md             release, rollback and on-call handoff, each read only when needed
 │   └── standards/
 │       └── SKILL.md         our coding standards; `paths` names the files that activate it
 ├── agents/
@@ -25,7 +28,8 @@ claude-team-kit/
 │   ├── reviewer-tests.md    team-kit:reviewer-tests, runs the tests and names what no test shows
 │   └── reviewer-security.md team-kit:reviewer-security, reviews a change for security risks
 ├── bin/
-│   └── kit-status           a tool on the PATH of Claude's shell while the plugin is enabled
+│   ├── kit-status           a tool on the PATH of Claude's shell while the plugin is enabled
+│   └── runbook-link         prints a claude-cli:// link that opens a runbook from an alert
 ├── tools/
 │   └── plan_table.py        lists the plan's TODO rows; not part of the plugin
 ├── tests/
@@ -109,6 +113,46 @@ In a terminal, a subagent Claude starts runs in the background by default, and i
 With `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`, Claude waits for the reviewers to finish before it answers. To start
 again, `git checkout -- tools/plan_table.py`.
 
+## Runbooks
+
+`skills/runbooks/` holds our release, rollback and on-call handoff runbooks as one skill, `team-kit:runbooks`. Only
+its name and description are always in Claude's context. The rest loads when a task needs it:
+
+| Part | In Claude's context |
+|---|---|
+| The skill's name and description | In every session where the plugin is enabled, so Claude knows the skill is there |
+| `SKILL.md`: which runbook is for which task, and three rules | When you or Claude invoke the skill |
+| `release.md`, `rollback.md`, `oncall-handoff.md` | When Claude reads the one runbook the task needs |
+
+- **Start one yourself**: `/team-kit:runbooks rollback 5xx rate up after the last release`. Or ask for the task, such
+  as "I'm going off call: follow our handoff runbook", and Claude can load the skill from its description.
+- **Steps that reach outside the repository**, such as a push, wait for the engineer's yes (rule 1 in `SKILL.md`). For
+  a skill whose whole job is a deploy, the docs recommend `disable-model-invocation: true`, so that only you start it.
+
+### Open a runbook from an alert
+
+`bin/runbook-link` prints a `claude-cli://` link for an alert, a dashboard or a wiki page:
+
+```bash
+bin/runbook-link rollback "5xx rate up after the last release"
+```
+
+```text
+claude-cli://open?repo=ArchitLabs/claude-team-kit&q=%2Fteam-kit%3Arunbooks%20rollback%205xx%20rate%20up%20after%20the%20last%20release
+```
+
+Opening it starts Claude Code in a new terminal window, in your clone of this repository, with
+`/team-kit:runbooks rollback 5xx rate up after the last release` in the prompt box and the warning
+`Prompt from an external link` below it. Nothing is sent until you press Enter.
+
+- **The handler.** Claude Code registers the `claude-cli://` handler once you send a prompt in an interactive session
+  on that machine.
+- **The clone.** `repo` opens the clone where you most recently ran `claude`. With no clone, the session opens in your
+  home directory.
+- **The plugin.** The session is a new one, so `/team-kit:runbooks` is there only where the plugin is enabled.
+- **On GitHub** a `claude-cli://` link shows as plain text, so this README keeps links in code blocks. Paste one into
+  your browser's address bar, or on macOS run `open '<link>'`.
+
 ## Why a plugin
 
 Skills, subagents, hooks and MCP servers all work on their own, in one project's `.claude/` folder or in your home
@@ -130,7 +174,7 @@ Checked against the docs. Row 5 was a skill in the first draft; it is a hook.
 | # | What we keep repeating | Becomes | Why | Status |
 |---|---|---|---|---|
 | 1 | Our coding standards, whenever Claude writes or reviews code | Skill: `skills/standards` | Reference material Claude loads when it is relevant, not on every turn | done |
-| 2 | Release, rollback and on-call handoff steps | Skills: `skills/runbooks/*` | A procedure we paste in for the third time | TODO |
+| 2 | Release, rollback and on-call handoff steps | Skill: `skills/runbooks` | A procedure we paste in for the third time | done |
 | 3 | Reviewing a change for standards, tests and security | Subagents: `agents/reviewer-*` | Their own context; the one who wrote the change is not the one who checks it | done |
 | 4 | Never write to protected paths, never commit a secret, never run a dangerous command | Hooks: `hooks/hooks.json` | It must happen every time, without asking | TODO |
 | 5 | Run the tests before Claude says the work is done | Hook: `hooks/hooks.json` | A rule that must hold every time is a hook, not a skill: a skill runs only when it is used | TODO |
@@ -164,6 +208,7 @@ place.
 - Plugin components: https://code.claude.com/docs/en/plugins/components
 - Skills: https://code.claude.com/docs/en/skills
 - Subagents: https://code.claude.com/docs/en/sub-agents
+- Deep links: https://code.claude.com/docs/en/deep-links
 - Prompting best practices: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
 - Plugin manifest reference: https://code.claude.com/docs/en/plugins/manifest-reference
 - Plugin commands reference: https://code.claude.com/docs/en/plugins/cli-reference
