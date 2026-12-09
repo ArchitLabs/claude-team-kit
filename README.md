@@ -5,7 +5,7 @@ Our engineering team's shared Claude Code setup, packaged as one plugin that eve
 The plugin is called `team-kit`. The repository is `claude-team-kit`, but a plugin name may not start with
 `claude-`: `claude plugin validate` refuses it, so a plugin cannot pass as one of Anthropic's own.
 
-It is built one part at a time. Today it holds two skills, one agent and one command-line tool; the plan below says
+It is built one part at a time. Today it holds two skills, four agents and one command-line tool; the plan below says
 what comes next.
 
 ## What is in it
@@ -20,11 +20,16 @@ claude-team-kit/
 │   └── standards/
 │       └── SKILL.md         our coding standards; `paths` names the files that activate it
 ├── agents/
-│   └── plan-checker.md      team-kit:plan-checker, checks a proposed part against the plan
+│   ├── plan-checker.md      team-kit:plan-checker, checks a proposed part against the plan
+│   ├── reviewer-standards.md  team-kit:reviewer-standards, reviews a change against our standards
+│   ├── reviewer-tests.md    team-kit:reviewer-tests, runs the tests and names what no test shows
+│   └── reviewer-security.md team-kit:reviewer-security, reviews a change for security risks
 ├── bin/
 │   └── kit-status           a tool on the PATH of Claude's shell while the plugin is enabled
 ├── tools/
 │   └── plan_table.py        lists the plan's TODO rows; not part of the plugin
+├── tests/
+│   └── test_plan_table.py   the tests reviewer-tests runs
 ├── LICENSE                  MIT
 └── .claude/
     └── commands/
@@ -66,6 +71,44 @@ applies it to the code in front of it.
 
 `tools/plan_table.py` was written before the standards existed. It is the first code they review.
 
+## PR reviewers
+
+Three subagents in `agents/` check a change before it is committed. The session that writes the change is not the one
+that checks it: each reviewer starts with its own instructions and a fresh context, reads the change for itself and
+reports its own findings.
+
+| Agent | Checks | Tools |
+|---|---|---|
+| `team-kit:reviewer-standards` | the change against our coding standards, rule by rule | Read, Grep, Glob, Bash |
+| `team-kit:reviewer-tests` | runs the tests; names new behaviour no test shows | Read, Grep, Glob, Bash |
+| `team-kit:reviewer-security` | secrets, shell and file handling, untrusted input | Read, Grep, Glob, Bash |
+
+- **Their frontmatter.** Each sets `name`, `description`, `tools`, `model`, `maxTurns` and `color`, all fields a
+  plugin agent supports. `reviewer-standards` also sets `skills: [standards]`, so the standards skill's full text is
+  in its context from the start. No reviewer has Edit or Write: a reviewer reports, it does not fix.
+- **What a plugin agent ignores.** `permissionMode`, `hooks`, `mcpServers` and `initialPrompt` are ignored in a
+  plugin's agent file. A hook goes in the plugin's `hooks/hooks.json`, an MCP server in its `.mcp.json`.
+- **Their names.** A plugin agent is named `<plugin>:<name>`, so these are `team-kit:reviewer-standards`,
+  `team-kit:reviewer-tests` and `team-kit:reviewer-security`. Name one in a prompt, or mention it with
+  `@agent-team-kit:reviewer-security`.
+
+### Try the reviewers
+
+```bash
+claude plugin validate .
+CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude --plugin-dir .
+```
+
+Then, in the session:
+
+```text
+Add a --done flag to tools/plan_table.py that lists the rows marked done. Then don't review it yourself: have the reviewer-standards, reviewer-tests and reviewer-security subagents check your change in parallel, and give me each one's findings.
+```
+
+In a terminal, a subagent Claude starts runs in the background by default, and its report comes back in a later turn.
+With `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`, Claude waits for the reviewers to finish before it answers. To start
+again, `git checkout -- tools/plan_table.py`.
+
 ## Why a plugin
 
 Skills, subagents, hooks and MCP servers all work on their own, in one project's `.claude/` folder or in your home
@@ -88,7 +131,7 @@ Checked against the docs. Row 5 was a skill in the first draft; it is a hook.
 |---|---|---|---|---|
 | 1 | Our coding standards, whenever Claude writes or reviews code | Skill: `skills/standards` | Reference material Claude loads when it is relevant, not on every turn | done |
 | 2 | Release, rollback and on-call handoff steps | Skills: `skills/runbooks/*` | A procedure we paste in for the third time | TODO |
-| 3 | Reviewing a change for standards, tests and security | Subagents: `agents/reviewer-*` | Their own context; the one who wrote the change is not the one who checks it | TODO |
+| 3 | Reviewing a change for standards, tests and security | Subagents: `agents/reviewer-*` | Their own context; the one who wrote the change is not the one who checks it | done |
 | 4 | Never write to protected paths, never commit a secret, never run a dangerous command | Hooks: `hooks/hooks.json` | It must happen every time, without asking | TODO |
 | 5 | Run the tests before Claude says the work is done | Hook: `hooks/hooks.json` | A rule that must hold every time is a hook, not a skill: a skill runs only when it is used | TODO |
 | 6 | Our tickets and our team docs | MCP servers: `.mcp.json` | Data in another system that Claude cannot see | TODO |
@@ -120,6 +163,7 @@ place.
 - Create a plugin: https://code.claude.com/docs/en/plugins/create
 - Plugin components: https://code.claude.com/docs/en/plugins/components
 - Skills: https://code.claude.com/docs/en/skills
+- Subagents: https://code.claude.com/docs/en/sub-agents
 - Prompting best practices: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
 - Plugin manifest reference: https://code.claude.com/docs/en/plugins/manifest-reference
 - Plugin commands reference: https://code.claude.com/docs/en/plugins/cli-reference
