@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "tickets": {
+      "command": "python3",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/mcp/tickets_server.py"],
+      "env": {
+        "TICKETS_API_TOKEN": "${user_config.api_token}"
+      }
+    }
+  }
+}

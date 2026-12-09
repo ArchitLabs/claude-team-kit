@@ -1,0 +1,53 @@
+{
+  "about": "Sample tickets for team-kit's local tickets server. Not a real ticket system.",
+  "tickets": [
+    {
+      "id": "KIT-139",
+      "title": "Checkout retries a declined card three times",
+      "status": "open",
+      "priority": "high",
+      "component": "payments",
+      "summary": "A card the bank has declined is charged again twice. A decline should end the attempt and show the reason."
+    },
+    {
+      "id": "KIT-140",
+      "title": "Flaky test: test_refund_rounding",
+      "status": "in progress",
+      "priority": "medium",
+      "component": "payments",
+      "summary": "Fails about one run in ten on CI. The expected amount is built from a float; it should use Decimal."
+    },
+    {
+      "id": "KIT-141",
+      "title": "Rotate the staging database password",
+      "status": "done",
+      "priority": "high",
+      "component": "platform",
+      "summary": "Rotated, and moved out of the deploy script into the secrets manager."
+    },
+    {
+      "id": "KIT-142",
+      "title": "Release notes skip commits without a ticket id",
+      "status": "open",
+      "priority": "medium",
+      "component": "team-kit",
+      "summary": "The release-notes command leaves out every commit whose message has no KIT- id. List them under \"Other changes\" instead."
+    },
+    {
+      "id": "KIT-143",
+      "title": "On-call handoff steps are out of date",
+      "status": "open",
+      "priority": "low",
+      "component": "platform",
+      "summary": "The handoff steps still name the old alerting channel. Update them, then move them into the kit as a runbook skill."
+    },
+    {
+      "id": "KIT-144",
+      "title": "Block commits that contain a secret",
+      "status": "open",
+      "priority": "high",
+      "component": "team-kit",
+      "summary": "Add a hook to the kit that stops Claude from committing a file with a key or token in it."
+    }
+  ]
+}

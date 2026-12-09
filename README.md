@@ -30,10 +30,15 @@ claude-team-kit/
 ├── bin/
 │   ├── kit-status           a tool on the PATH of Claude's shell while the plugin is enabled
 │   └── runbook-link         prints a claude-cli:// link that opens a runbook from an alert
+├── mcp/
+│   ├── .mcp.json            the plugin's MCP server, tickets; its token comes from userConfig
+│   ├── tickets_server.py    a local stand-in for our ticket system's server
+│   └── tickets.json         the stand-in's sample tickets
 ├── tools/
 │   └── plan_table.py        lists the plan's TODO rows; not part of the plugin
 ├── tests/
-│   └── test_plan_table.py   the tests reviewer-tests runs
+│   ├── test_plan_table.py   the tests reviewer-tests runs
+│   └── test_tickets_server.py  tests for the tickets server
 ├── LICENSE                  MIT
 └── .claude/
     └── commands/
@@ -152,6 +157,44 @@ Opening it starts Claude Code in a new terminal window, in your clone of this re
 - **The plugin.** The session is a new one, so `/team-kit:runbooks` is there only where the plugin is enabled.
 - **On GitHub** a `claude-cli://` link shows as plain text, so this README keeps links in code blocks. Paste one into
   your browser's address bar, or on macOS run `open '<link>'`.
+
+## Team tickets over MCP
+
+`mcp/tickets_server.py` is an MCP server. It gives Claude two tools for our tickets, `lookup_ticket` and
+`list_tickets`. Here it is a local stand-in that reads `mcp/tickets.json`, so the kit can be tried without an account;
+a real one would call the ticket system's API. Python standard library only; `tests/test_tickets_server.py` tests it.
+
+- **Where it is declared.** `plugin.json` names `./mcp/.mcp.json` in `mcpServers`. That file has the same shape as a
+  project `.mcp.json`: one stdio server, `tickets`, started with `python3` from `${CLAUDE_PLUGIN_ROOT}`. In a session
+  it is `plugin:team-kit:tickets` in `/mcp`, and its tools are `mcp__plugin_team-kit_tickets__lookup_ticket` and
+  `mcp__plugin_team-kit_tickets__list_tickets`.
+- **Why not `.mcp.json` at the root.** We also run `claude` in this repository, and a `.mcp.json` at the root of the
+  folder you work in is that folder's project server list. In `mcp/`, the server loads once, as the plugin's.
+- **The token.** `userConfig` declares `api_token` with `"sensitive": true`. Claude Code asks for it in a dialog that
+  masks the input, and keeps it in the platform's secure credential store, not in `settings.json` and not in this
+  repository. `mcp/.mcp.json` hands it to the server as `TICKETS_API_TOKEN`, through `${user_config.api_token}`.
+- **What the stand-in does with it.** It checks that the token is not empty, and nothing else: it never prints it, logs
+  it or sends it anywhere. Without a token, each tool answers with what to set.
+- **For the whole organization.** When an organization must decide which MCP servers anyone may connect to, that is
+  managed MCP configuration, set by an administrator, not a plugin.
+
+### Try the tickets server
+
+```bash
+claude plugin validate .
+claude --plugin-dir .
+```
+
+Then, in the session:
+
+```text
+/plugin configure team-kit@inline
+Look up ticket KIT-142 with the team-kit tickets tools, then list our open tickets.
+```
+
+Loaded with `--plugin-dir`, the plugin's id is `team-kit@inline`; installed from a marketplace, it is
+`team-kit@<marketplace>`, and installing it in `/plugin` asks for the token. This stand-in takes any text that is not
+empty, such as `demo-not-a-secret`. Never give a stand-in a real token.
 
 ## Why a plugin
 
