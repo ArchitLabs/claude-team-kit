@@ -1,0 +1,49 @@
+{
+  "description": "team-kit safety rules: protected paths, no secrets in commits, no dangerous commands, tests before done",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/protect_paths.py"],
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/block_dangerous.py"],
+            "onFailure": "block"
+          },
+          {
+            "type": "command",
+            "if": "Bash(git commit *)",
+            "command": "python3",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/no_secrets.py"],
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/tests_before_done.py"],
+            "timeout": 300,
+            "statusMessage": "team-kit: running the tests"
+          }
+        ]
+      }
+    ]
+  }
+}

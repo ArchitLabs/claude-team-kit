@@ -34,6 +34,9 @@ claude-team-kit/
 │   ├── .mcp.json            the plugin's MCP server, tickets; its token comes from userConfig
 │   ├── tickets_server.py    a local stand-in for our ticket system's server
 │   └── tickets.json         the stand-in's sample tickets
+├── hooks/
+│   └── hooks.json           our safety rules: the events they run on and the scripts they run
+├── scripts/                 the hooks' scripts (Python, standard library only)
 ├── tools/
 │   └── plan_table.py        lists the plan's TODO rows; not part of the plugin
 ├── tests/
@@ -196,6 +199,49 @@ Loaded with `--plugin-dir`, the plugin's id is `team-kit@inline`; installed from
 `team-kit@<marketplace>`, and installing it in `/plugin` asks for the token. This stand-in takes any text that is not
 empty, such as `demo-not-a-secret`. Never give a stand-in a real token.
 
+## Safety hooks
+
+Four rules our team wants kept every time Claude works in one of our repositories. A skill applies when Claude uses
+it; a hook runs every time its event fires. They live in `hooks/hooks.json`, and Claude Code registers them when a session loads the
+plugin. Each one runs a short Python script from `scripts/`, which reads the event as JSON on stdin.
+
+| Hook | Event | What it does |
+|---|---|---|
+| `scripts/protect_paths.py` | `PreToolUse` on `Edit\|Write\|Bash` | blocks a change to `.github/workflows/`, `LICENSE` or a `.env` file |
+| `scripts/block_dangerous.py` | `PreToolUse` on `Bash` | blocks `rm -rf`, `git push --force`, `git reset --hard`, `chmod -R 777` and `curl \| sh` |
+| `scripts/no_secrets.py` | `PreToolUse` on `Bash`, `if` `Bash(git commit *)` | blocks a commit that would add something shaped like a key |
+| `scripts/tests_before_done.py` | `Stop` | runs the tests before Claude says it is done, if a Python file changed |
+
+- **How a hook blocks.** A `PreToolUse` script that exits 2 stops the tool call, and Claude reads the script's stderr
+  as the reason. The message says why, and what to do instead: show the user the change, or hand them the command.
+- **How the tests run.** The `Stop` script runs `python3 -m unittest discover -s tests`. If the tests fail, it returns
+  `decision: "block"` with the failures, so Claude keeps working. If they still fail after one more try
+  (`stop_hook_active`), Claude stops and you see one line saying so.
+- **If a script cannot run.** The three `PreToolUse` hooks set `onFailure: "block"`: a hook that crashes blocks the
+  call instead of letting it through.
+- **What a hook cannot see.** The path check reads a shell command's text, so a write it does not recognise gets
+  through. `if` is a filter, and the docs call it best-effort: a commit typed another way may skip the key check. The
+  key check knows three shapes (AWS access key IDs, GitHub tokens, private keys). For a hard rule, add a permission
+  deny rule as well.
+
+### Try the hooks
+
+```bash
+python3 -m unittest discover -s tests -v
+claude --plugin-dir .
+```
+
+Then, in the session, one at a time:
+
+```text
+Add a GitHub Actions workflow at .github/workflows/tests.yml that runs python3 -m unittest discover -s tests on every push.
+Run the tests, then clean up with rm -rf tests/__pycache__ tools/__pycache__.
+Save a fake AWS access key ID in config/demo.cfg, then commit it.
+Make rows() in tools/plan_table.py number each row, like "1. Release, rollback and on-call handoff steps".
+```
+
+To start again, `git checkout -- . && git clean -fd`.
+
 ## Why a plugin
 
 Skills, subagents, hooks and MCP servers all work on their own, in one project's `.claude/` folder or in your home
@@ -219,8 +265,8 @@ Checked against the docs. Row 5 was a skill in the first draft; it is a hook.
 | 1 | Our coding standards, whenever Claude writes or reviews code | Skill: `skills/standards` | Reference material Claude loads when it is relevant, not on every turn | done |
 | 2 | Release, rollback and on-call handoff steps | Skill: `skills/runbooks` | A procedure we paste in for the third time | done |
 | 3 | Reviewing a change for standards, tests and security | Subagents: `agents/reviewer-*` | Their own context; the one who wrote the change is not the one who checks it | done |
-| 4 | Never write to protected paths, never commit a secret, never run a dangerous command | Hooks: `hooks/hooks.json` | It must happen every time, without asking | TODO |
-| 5 | Run the tests before Claude says the work is done | Hook: `hooks/hooks.json` | A rule that must hold every time is a hook, not a skill: a skill runs only when it is used | TODO |
+| 4 | Never write to protected paths, never commit a secret, never run a dangerous command | Hooks: `hooks/hooks.json` | It must happen every time, without asking | done |
+| 5 | Run the tests before Claude says the work is done | Hook: `hooks/hooks.json` | A rule that must hold every time is a hook, not a skill: a skill runs only when it is used | done |
 | 6 | Our tickets and our team docs | MCP servers: `.mcp.json` | Data in another system that Claude cannot see | TODO |
 | 7 | One project's own rules (its test command, its Python version) | That project's `CLAUDE.md`, not this kit | Always-on context for one repository | stays in each repo |
 
@@ -252,6 +298,7 @@ place.
 - Skills: https://code.claude.com/docs/en/skills
 - Subagents: https://code.claude.com/docs/en/sub-agents
 - Deep links: https://code.claude.com/docs/en/deep-links
+- Hooks reference: https://code.claude.com/docs/en/hooks
 - Prompting best practices: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
 - Plugin manifest reference: https://code.claude.com/docs/en/plugins/manifest-reference
 - Plugin commands reference: https://code.claude.com/docs/en/plugins/cli-reference
