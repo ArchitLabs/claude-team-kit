@@ -2,7 +2,47 @@
 
 Our engineering team's shared Claude Code setup, packaged as one plugin that every engineer installs.
 
-This repository holds the plan only. Nothing in it loads into Claude Code yet.
+The plugin is called `team-kit`. The repository is `claude-team-kit`, but a plugin name may not start with
+`claude-`: `claude plugin validate` refuses it, so a plugin cannot pass as one of Anthropic's own.
+
+It is built one part at a time. Today it holds one skill, one agent and one command-line tool; the plan below says
+what comes next.
+
+## What is in it
+
+```text
+claude-team-kit/
+├── .claude-plugin/
+│   └── plugin.json          the manifest: the plugin's name, version and description
+├── skills/
+│   └── kit-status/
+│       └── SKILL.md         /team-kit:kit-status, what the kit holds and what is still TODO
+├── agents/
+│   └── plan-checker.md      team-kit:plan-checker, checks a proposed part against the plan
+├── bin/
+│   └── kit-status           a tool on the PATH of Claude's shell while the plugin is enabled
+├── LICENSE                  MIT
+└── .claude/
+    └── commands/
+        └── release-notes.md this repository's own command, from before it was a plugin
+```
+
+Only `plugin.json` goes inside `.claude-plugin/`. Every other part sits at the plugin root.
+
+## Try it
+
+```bash
+claude plugin validate .
+claude --plugin-dir .
+```
+
+Then, in the session:
+
+```text
+/team-kit:kit-status
+```
+
+After you edit the plugin's files in a running session, run `/reload-plugins`.
 
 ## Why a plugin
 
@@ -20,7 +60,7 @@ This repository is that shared repository, for our team.
 
 ## What our team keeps repeating
 
-Draft plan. Check every row against the docs before anything is built.
+Checked against the docs. Row 5 was a skill in the first draft; it is a hook.
 
 | # | What we keep repeating | Becomes | Why | Status |
 |---|---|---|---|---|
@@ -28,7 +68,7 @@ Draft plan. Check every row against the docs before anything is built.
 | 2 | Release, rollback and on-call handoff steps | Skills: `skills/runbooks/*` | A procedure we paste in for the third time | TODO |
 | 3 | Reviewing a change for standards, tests and security | Subagents: `agents/reviewer-*` | Their own context; the one who wrote the change is not the one who checks it | TODO |
 | 4 | Never write to protected paths, never commit a secret, never run a dangerous command | Hooks: `hooks/hooks.json` | It must happen every time, without asking | TODO |
-| 5 | Run the tests before Claude says the work is done | Skill: `skills/run-tests` | A checklist we keep typing | TODO |
+| 5 | Run the tests before Claude says the work is done | Hook: `hooks/hooks.json` | A rule that must hold every time is a hook, not a skill: a skill runs only when it is used | TODO |
 | 6 | Our tickets and our team docs | MCP servers: `.mcp.json` | Data in another system that Claude cannot see | TODO |
 | 7 | One project's own rules (its test command, its Python version) | That project's `CLAUDE.md`, not this kit | Always-on context for one repository | stays in each repo |
 
@@ -55,4 +95,8 @@ place.
 
 - Plugins overview: https://code.claude.com/docs/en/plugins/overview
 - Extend Claude Code (when to use what): https://code.claude.com/docs/en/features-overview
+- Create a plugin: https://code.claude.com/docs/en/plugins/create
+- Plugin components: https://code.claude.com/docs/en/plugins/components
+- Plugin manifest reference: https://code.claude.com/docs/en/plugins/manifest-reference
+- Plugin commands reference: https://code.claude.com/docs/en/plugins/cli-reference
 - Doctolib case study: https://claude.com/customers/doctolib

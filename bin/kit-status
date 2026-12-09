@@ -1,0 +1,12 @@
+#!/bin/bash
+# kit-status: what this plugin holds today, and the rows of its plan that are still TODO.
+# It reads only the plugin's own folder. Claude Code puts bin/ on the PATH while the plugin is enabled.
+root="$(cd "$(dirname "$0")/.." && pwd)"
+version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$root/.claude-plugin/plugin.json")
+echo "team-kit $version"
+for d in "$root"/skills/*/; do [ -f "$d/SKILL.md" ] && echo "  skill   $(basename "$d")"; done
+for f in "$root"/agents/*.md; do [ -f "$f" ] && echo "  agent   $(basename "$f" .md)"; done
+if [ -f "$root/hooks/hooks.json" ]; then echo "  hooks   hooks/hooks.json"; else echo "  hooks   none yet"; fi
+if [ -f "$root/.mcp.json" ]; then echo "  mcp     .mcp.json"; else echo "  mcp     none yet"; fi
+echo "still TODO in the plan:"
+grep -E '^\| [0-9]+ \|.*\| TODO \|$' "$root/README.md" | awk -F'|' '{gsub(/^ +| +$/, "", $3); print "  " $3}'
