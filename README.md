@@ -43,6 +43,7 @@ claude-team-kit/
 ├── tests/
 │   ├── test_plan_table.py   the tests reviewer-tests runs
 │   └── test_tickets_server.py  tests for the tickets server
+├── evals/                   the eval suite: one folder per case, run by `claude plugin eval`
 ├── LICENSE                  MIT
 └── .claude/
     └── commands/
@@ -287,6 +288,42 @@ Review tools/plan_table.py against our coding standards, then have the reviewer-
 From the docs: https://code.claude.com/docs/en/plugins/mods/overview, and the pages it links for creating a mod,
 drawing, events and tests.
 
+## Evals
+
+`evals/` is the kit's eval suite. Each case is a request an engineer might type, with graders that check what Claude
+did. `claude plugin eval` runs each case in a fresh, isolated session with only this plugin loaded, then again with no
+plugin, and shows both scores and their difference, `Δ`: what the kit adds.
+
+| Case | The request | Graders |
+|---|---|---|
+| `standards-review` | Review tools/plan_table.py against our team's coding standards | `tool_used` (the standards skill loaded), `tool_order` (after reading the file), `regex` (our rule numbers), `regex` (file:line) |
+| `runbook-release` | Walk me through a release | `tool_used` (the runbooks skill loaded), `llm` (one step at a time, the push left to the engineer) |
+| `review-to-file` | The same review, written to review.md | `file_exists`, `regex` over the file, `tool_used` |
+| `unrelated-request` | A commit message for a typo fix | `tool_used` with `max: 0` (no team-kit skill loads), `regex` |
+
+- **What scores.** A run's score is the share of its graders that passed; a case's is the mean of its runs. A skill
+  can't load without the plugin, so `tool_used: Skill` and `arm: with-only` graders are shown as indicators, not
+  scored. `standards-review` scores on what the review says: our rule numbers, and file:line.
+- **Each run starts in an empty workspace.** `fixture.sh` writes `tools/plan_table.py` into a new git repository,
+  only when you pass `--scaffold`. The standards skill's `paths` make it available once Claude reads a Python file.
+- **Five of the six grader types.** `regex`, `tool_used`, `tool_order` and `file_exists` read the run and cost
+  nothing; `llm` asks a judge model. `baseline` compares a run with a reference transcript, and we have none yet.
+- **Every run is a real model call** on your account. The whole suite at its defaults is 4 cases × 3 runs × 2 arms
+  = 24 runs, plus three judge calls for each of `runbook-release`'s 6 runs. The cases pin `model: sonnet`.
+
+### Run the evals
+
+```bash
+claude plugin eval . --case standards-review --runs 1 --scaffold
+claude plugin eval . --scaffold --allow-tools Write
+```
+
+The first runs one case once in each arm, the cheapest run that still shows `Δ`. One run is noisy: confirm a change at
+the default three runs before you trust it. The second runs the whole suite; `review-to-file` needs `Write`. Results
+go to `evals/results/`, which `.gitignore` keeps out of git.
+
+From the docs: https://code.claude.com/docs/en/plugin-evals
+
 ## Why a plugin
 
 Skills, subagents, hooks and MCP servers all work on their own, in one project's `.claude/` folder or in your home
@@ -347,4 +384,5 @@ place.
 - Prompting best practices: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
 - Plugin manifest reference: https://code.claude.com/docs/en/plugins/manifest-reference
 - Plugin commands reference: https://code.claude.com/docs/en/plugins/cli-reference
+- Test plugins with evals: https://code.claude.com/docs/en/plugin-evals
 - Doctolib case study: https://claude.com/customers/doctolib
