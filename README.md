@@ -56,6 +56,7 @@ claude-team-kit/
 │   └── workflows/
 │       └── plugin-ci.yml    validate and eval every pull request
 ├── CHANGELOG.md             every release, newest first
+├── SECURITY.md              how we review this kit, and any plugin, before installing it
 ├── LICENSE                  MIT
 └── .claude/
     └── commands/
