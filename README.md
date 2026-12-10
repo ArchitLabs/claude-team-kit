@@ -46,6 +46,9 @@ claude-team-kit/
 │   └── test_tickets_server.py  tests for the tickets server
 ├── evals/                   the eval suite: one folder per case, run by `claude plugin eval`
 │   └── harness.py           two of its cases, scored in plain Python over `claude -p`
+├── .github/
+│   └── workflows/
+│       └── plugin-ci.yml    validate and eval every pull request
 ├── LICENSE                  MIT
 └── .claude/
     └── commands/
@@ -360,6 +363,33 @@ python3 -m unittest tests.test_harness
 
 From the docs: https://code.claude.com/docs/en/headless
 
+### Check every pull request
+
+`.github/workflows/plugin-ci.yml` runs two jobs on every pull
+request, on a pinned Claude Code (2.1.332):
+
+- **validate**: `claude plugin validate --strict .` checks the
+  manifest, skills, agents and hooks. `--strict` fails the job
+  on a warning too. No model call.
+- **eval**: `claude plugin eval` runs the `smoke` cases once in
+  each arm. The job fails when a case scores below
+  `--threshold`; `Δ` is shown but never fails it. `--model` is
+  pinned, so a new model is not mistaken for a change in the
+  kit.
+- **A ceiling, not a budget.** `--max-cost-usd` stops new runs
+  once the list-price estimate reaches it. It is not a limit on
+  plan usage.
+- **The token.** The eval job signs in with the repository
+  secret `CLAUDE_CODE_OAUTH_TOKEN`, made with
+  `claude setup-token`. It uses the subscription of whoever made
+  it. Pull requests from forks get no secrets, so the eval job
+  skips them.
+- **Every eval run is a real model call**: 2 cases × 2 arms = 4
+  runs on each push, with read-only tools and no judge. The
+  results and `report.html` are kept as the run's artifact.
+
+From the docs: https://code.claude.com/docs/en/plugin-evals
+
 ## Why a plugin
 
 Skills, subagents, hooks and MCP servers all work on their own, in one project's `.claude/` folder or in your home
@@ -422,4 +452,5 @@ place.
 - Plugin commands reference: https://code.claude.com/docs/en/plugins/cli-reference
 - Test plugins with evals: https://code.claude.com/docs/en/plugin-evals
 - Run Claude Code programmatically: https://code.claude.com/docs/en/headless
+- Authentication (a token for CI): https://code.claude.com/docs/en/authentication
 - Doctolib case study: https://claude.com/customers/doctolib

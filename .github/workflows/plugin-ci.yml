@@ -1,0 +1,74 @@
+# Check every pull request: the plugin's files, then what
+# it does. From the docs: code.claude.com/docs/en/plugin-evals
+name: plugin-ci
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CLAUDE_VERSION: 2.1.332
+  DISABLE_AUTOUPDATER: "1"
+
+jobs:
+  validate:
+    name: Validate the plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Claude Code
+        run: |
+          curl -fsSL https://claude.ai/install.sh \
+            | bash -s "$CLAUDE_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Validate, warnings as errors
+        run: claude plugin validate --strict .
+
+  eval:
+    name: Eval the smoke cases
+    needs: validate
+    # pull requests from forks get no secrets: skip them
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name ==
+      github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # made with `claude setup-token`: a subscription token
+      CLAUDE_CODE_OAUTH_TOKEN:
+        ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Claude Code
+        run: |
+          curl -fsSL https://claude.ai/install.sh \
+            | bash -s "$CLAUDE_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Eval, gated on the score
+        run: |
+          claude plugin eval . \
+            --trust-plugin \
+            --scaffold \
+            --runs 1 \
+            --threshold 0.5 \
+            --model claude-sonnet-5-5 \
+            --judge-model claude-haiku-5-5 \
+            --max-cost-usd 1 \
+            --no-publish \
+            --output-dir eval-results \
+            --tag smoke
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: eval-results/
