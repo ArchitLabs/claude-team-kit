@@ -13,7 +13,8 @@ what comes next.
 ```text
 claude-team-kit/
 ├── .claude-plugin/
-│   └── plugin.json          the manifest: the plugin's name, version and description
+│   ├── plugin.json          the manifest: the plugin's name, version and description
+│   └── marketplace.json     our marketplace: lists team-kit, and when to suggest it
 ├── skills/
 │   ├── kit-status/
 │   │   └── SKILL.md         /team-kit:kit-status, what the kit holds and what is still TODO
@@ -55,7 +56,7 @@ claude-team-kit/
         └── release-notes.md this repository's own command, from before it was a plugin
 ```
 
-Only `plugin.json` goes inside `.claude-plugin/`. Every other part sits at the plugin root.
+Only `plugin.json` and `marketplace.json` go inside `.claude-plugin/`. Every other part sits at the plugin root.
 
 ## Try it
 
@@ -483,6 +484,79 @@ Each engineer sees it on their own machine:
 
 From the docs: https://code.claude.com/docs/en/plugins/measure
 
+## Share it with the team
+
+This repository is also our marketplace: the file
+`.claude-plugin/marketplace.json`, beside `plugin.json`, lists
+one plugin, `team-kit`, whose source is the repository's root.
+
+Each engineer adds the marketplace once, then installs the kit:
+
+```bash
+claude plugin marketplace add ArchitLabs/claude-team-kit
+claude plugin install team-kit@architlabs-team
+```
+
+Or both in one command, in the shell:
+
+```bash
+claude plugin install team-kit \
+  --marketplace ArchitLabs/claude-team-kit
+```
+
+Check the marketplace file before you push:
+
+```bash
+claude plugin validate .claude-plugin/marketplace.json
+```
+
+### Who can install it
+
+Anyone who can clone the repository can install from it. This
+one is public. For a private one, Claude Code runs `git` on
+the engineer's machine with its prompts turned off, so the
+machine must already hold read access:
+
+- SSH: a key loaded in `ssh-agent`, the host in `known_hosts`
+- HTTPS: a stored credential; on GitHub, `gh auth login`,
+  then `gh auth setup-git`
+
+On a machine with no GitHub SSH key, set
+`CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` to clone over HTTPS.
+
+### Suggested where it fits
+
+The kit's entry has a `relevance` block. In a folder named
+`demo-service`, Claude Code suggests the kit to an engineer
+who added the marketplace but has not installed the kit.
+Nothing is installed for them. In the terminal, suggestions
+show only once an admin lists the marketplace in managed
+settings, with its source:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "architlabs-team": {
+      "source": {
+        "source": "github",
+        "repo": "ArchitLabs/claude-team-kit"
+      }
+    }
+  },
+  "pluginSuggestionMarketplaces": ["architlabs-team"]
+}
+```
+
+### Renaming it
+
+`team-kit` is the install id. Changing it breaks every
+install, so it stays. The label in `/plugin` is
+`displayName`, now "Team Kit". If a rename is ever
+unavoidable, a `renames` map in `marketplace.json` moves
+existing installs to the new name.
+
+From the docs: https://code.claude.com/docs/en/plugins/publish
+
 ## Sources
 
 - Plugins overview: https://code.claude.com/docs/en/plugins/overview
@@ -500,4 +574,9 @@ From the docs: https://code.claude.com/docs/en/plugins/measure
 - Run Claude Code programmatically: https://code.claude.com/docs/en/headless
 - Authentication (a token for CI): https://code.claude.com/docs/en/authentication
 - Measure plugin cost and usage: https://code.claude.com/docs/en/plugins/measure
+- Publish and distribute a plugin: https://code.claude.com/docs/en/plugins/publish
+- Create a marketplace: https://code.claude.com/docs/en/plugins/create-marketplace
+- Host and maintain a marketplace: https://code.claude.com/docs/en/plugins/host-marketplace
+- Marketplace reference: https://code.claude.com/docs/en/plugins/marketplace-reference
+- Recommend plugins for your org: https://code.claude.com/docs/en/plugins/relevance
 - Doctolib case study: https://claude.com/customers/doctolib

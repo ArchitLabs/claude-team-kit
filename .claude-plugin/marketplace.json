@@ -1,0 +1,20 @@
+{
+  "name": "architlabs-team",
+  "description": "Our engineering team's Claude Code plugins",
+  "owner": {
+    "name": "ArchitLabs"
+  },
+  "plugins": [
+    {
+      "name": "team-kit",
+      "source": "./",
+      "category": "engineering",
+      "relevance": {
+        "topic": "our services",
+        "signals": {
+          "cwd": ["**/demo-service"]
+        }
+      }
+    }
+  ]
+}
