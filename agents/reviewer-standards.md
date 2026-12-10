@@ -1,6 +1,6 @@
 ---
 name: reviewer-standards
-description: Reviews a code change against our team's coding standards. Use after code is written or changed, before it is committed.
+description: Reviews a change against our coding standards. Use before code is committed.
 tools: Read, Grep, Glob, Bash
 skills:
   - standards

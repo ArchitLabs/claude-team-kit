@@ -1,6 +1,6 @@
 ---
 name: runbooks
-description: Our team's runbooks for a release, a rollback and an on-call handoff. Use when someone is cutting a release, rolling one back, or handing over or taking over on-call.
+description: Release, rollback and on-call handoff runbooks. Use when cutting or rolling back a release, or handing over on-call.
 argument-hint: "[release|rollback|handoff] [details]"
 ---
 Follow the one runbook the task needs, step by step. Read only that runbook's file.

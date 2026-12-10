@@ -1,6 +1,6 @@
 ---
 name: kit-status
-description: Show what the team kit holds today and which rows of its plan are still TODO. Use when someone asks what the kit has or what to build next.
+description: What the team kit holds and which plan rows are TODO. Use when asked what the kit has or what to build next.
 ---
 Run `kit-status`. It comes with this plugin, in its `bin/` folder, so it is on your PATH.
 

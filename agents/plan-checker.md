@@ -1,6 +1,6 @@
 ---
 name: plan-checker
-description: Checks a proposed change to the team kit against the plan in its README. Use before adding a skill, agent, hook or MCP server to the kit.
+description: Checks a proposed skill, agent, hook or MCP server against the README's plan. Use before adding one.
 ---
 You check one proposed change to this plugin against the plan table in its README.md.
 

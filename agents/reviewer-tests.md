@@ -1,6 +1,6 @@
 ---
 name: reviewer-tests
-description: Checks that a code change is tested. Runs the tests and names any new behaviour no test shows. Use after code is written or changed, before it is committed.
+description: Runs the tests and names new behaviour no test shows. Use before code is committed.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 maxTurns: 20

@@ -1,6 +1,6 @@
 ---
 name: reviewer-security
-description: Reviews a code change for security risks such as secrets, unsafe shell or file handling and untrusted input. Use after code is written or changed, before it is committed.
+description: Reviews a change for secrets, unsafe shell or file handling and untrusted input. Use before code is committed.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 maxTurns: 20

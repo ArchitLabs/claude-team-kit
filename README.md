@@ -437,6 +437,52 @@ An enabled plugin is part of every session. The name and description of each ski
 own are in Claude's context on every turn; the full text loads only when it is used. So every row above should earn its
 place.
 
+### Measure it
+
+`claude plugin details` prints what the plugin adds to every
+session. Run it in the shell, not in a session, and load the
+kit from this folder with `--plugin-dir`:
+
+```bash
+claude --plugin-dir . plugin details team-kit
+```
+
+Our kit, measured with Claude Code 2.1.332, in tokens:
+
+| Part               | Before | After |
+|--------------------|-------:|------:|
+| Always-on, total   |   ~278 |  ~204 |
+| kit-status         |    ~40 |   ~30 |
+| runbooks           |    ~50 |   ~30 |
+| standards          |    ~30 |   ~30 |
+| reviewer-tests     |    ~40 |   ~30 |
+| reviewer-security  |    ~50 |   ~30 |
+| reviewer-standards |    ~40 |   ~20 |
+| plan-checker       |    ~40 |   ~30 |
+
+Before is the tag `ci`. After is this tag, `measure`: six
+descriptions cut down, the same skills and agents. The
+figures are estimates. `standards` was short already.
+
+A description is also what Claude matches a request against,
+so a shorter one can stop a skill firing. The case
+`runbook-release` checks it with its `skill-fired` grader:
+
+```bash
+claude plugin eval . --runs 1 --ablation none \
+  --no-publish --trust-plugin --tag runbooks
+```
+
+Is the kit still used? Claude Code does not tell its author.
+Each engineer sees it on their own machine:
+
+- `/skill-doctor`: each skill's context cost and how often it
+  is used; a skill never used is flagged
+- `/usage`: on a paid plan, the share of recent usage that
+  went to each skill, subagent, plugin and MCP server
+
+From the docs: https://code.claude.com/docs/en/plugins/measure
+
 ## Sources
 
 - Plugins overview: https://code.claude.com/docs/en/plugins/overview
@@ -453,4 +499,5 @@ place.
 - Test plugins with evals: https://code.claude.com/docs/en/plugin-evals
 - Run Claude Code programmatically: https://code.claude.com/docs/en/headless
 - Authentication (a token for CI): https://code.claude.com/docs/en/authentication
+- Measure plugin cost and usage: https://code.claude.com/docs/en/plugins/measure
 - Doctolib case study: https://claude.com/customers/doctolib
