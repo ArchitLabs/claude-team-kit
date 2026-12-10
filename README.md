@@ -42,8 +42,10 @@ claude-team-kit/
 │   └── plan_table.py        lists the plan's TODO rows; not part of the plugin
 ├── tests/
 │   ├── test_plan_table.py   the tests reviewer-tests runs
+│   ├── test_harness.py      the harness's checks, with no model call
 │   └── test_tickets_server.py  tests for the tickets server
 ├── evals/                   the eval suite: one folder per case, run by `claude plugin eval`
+│   └── harness.py           two of its cases, scored in plain Python over `claude -p`
 ├── LICENSE                  MIT
 └── .claude/
     └── commands/
@@ -324,6 +326,40 @@ go to `evals/results/`, which `.gitignore` keeps out of git.
 
 From the docs: https://code.claude.com/docs/en/plugin-evals
 
+### The same cases in plain Python
+
+`evals/harness.py` runs two of the cases through `claude -p` with
+`--output-format json`, once with the kit (`--plugin-dir`) and once
+without it, and scores each answer with plain Python checks.
+Standard library only.
+
+```bash
+python3 evals/harness.py
+python3 -m unittest tests.test_harness
+```
+
+- `standards-review`: `real_lines`, every `plan_table.py:N` it cites
+  is a line the file has; `our_rules`, a rule number of ours;
+  `swallow`, the `except` that swallows the error.
+- `unrelated-request`: `typo`, the message is about the typo;
+  `no_rule`, no rule of ours leaks in.
+- **What it adds.** A check is any Python function: `real_lines`
+  opens the file Claude reviewed. `claude plugin eval` has no
+  custom-code graders. The checks have tests that call no model.
+- **What it lacks.** The JSON holds the final answer, not the tool
+  calls, so it can't tell whether a skill loaded. One run per arm,
+  no sandbox, no judge, no report: `claude plugin eval` has those.
+- **Each run is isolated by hand**: a new folder, seeded by the
+  case's `fixture.sh`, and a fresh `CLAUDE_CONFIG_DIR`, so no other
+  plugin and no `CLAUDE.md` loads. A fresh config holds no login:
+  set `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`). Not
+  `--bare`: bare mode doesn't use your subscription login.
+- **Every run is a real model call**: 2 cases × 2 arms = 4 runs, on
+  Sonnet, with read-only tools. Each run's JSON goes to
+  `evals/results/python/`.
+
+From the docs: https://code.claude.com/docs/en/headless
+
 ## Why a plugin
 
 Skills, subagents, hooks and MCP servers all work on their own, in one project's `.claude/` folder or in your home
@@ -385,4 +421,5 @@ place.
 - Plugin manifest reference: https://code.claude.com/docs/en/plugins/manifest-reference
 - Plugin commands reference: https://code.claude.com/docs/en/plugins/cli-reference
 - Test plugins with evals: https://code.claude.com/docs/en/plugin-evals
+- Run Claude Code programmatically: https://code.claude.com/docs/en/headless
 - Doctolib case study: https://claude.com/customers/doctolib
