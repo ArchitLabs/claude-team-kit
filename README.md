@@ -349,6 +349,8 @@ python3 -m unittest tests.test_harness
 - **What it lacks.** The JSON holds the final answer, not the tool
   calls, so it can't tell whether a skill loaded. One run per arm,
   no sandbox, no judge, no report: `claude plugin eval` has those.
+  And the cases aren't hidden from the run: the kit it loads holds
+  `evals/` too, and Read is allowed.
 - **Each run is isolated by hand**: a new folder, seeded by the
   case's `fixture.sh`, and a fresh `CLAUDE_CONFIG_DIR`, so no other
   plugin and no `CLAUDE.md` loads. A fresh config holds no login:
