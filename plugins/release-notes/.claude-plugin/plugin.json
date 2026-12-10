@@ -1,0 +1,13 @@
+{
+  "name": "release-notes",
+  "displayName": "Release Notes",
+  "description": "Drafts the CHANGELOG.md entry for a release",
+  "version": "0.1.0",
+  "author": {
+    "name": "ArchitLabs"
+  },
+  "dependencies": [
+    { "name": "team-kit", "version": "~0.12.0" }
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "architlabs-stable",
+  "description": "Team Kit, stable channel",
+  "owner": {
+    "name": "ArchitLabs"
+  },
+  "plugins": [
+    {
+      "name": "team-kit",
+      "source": {
+        "source": "github",
+        "repo": "ArchitLabs/claude-team-kit",
+        "ref": "stable"
+      }
+    }
+  ]
+}

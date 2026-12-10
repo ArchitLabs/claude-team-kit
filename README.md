@@ -14,7 +14,12 @@ what comes next.
 claude-team-kit/
 ├── .claude-plugin/
 │   ├── plugin.json          the manifest: the plugin's name, version and description
-│   └── marketplace.json     our marketplace: lists team-kit, and when to suggest it
+│   └── marketplace.json     our marketplace: lists team-kit and release-notes, and when to suggest the kit
+├── channels/
+│   ├── latest.json          the latest channel: team-kit from the `latest` branch
+│   └── stable.json          the stable channel: team-kit from the `stable` branch
+├── plugins/
+│   └── release-notes/       a second plugin, which depends on team-kit ~0.12.0
 ├── skills/
 │   ├── kit-status/
 │   │   └── SKILL.md         /team-kit:kit-status, what the kit holds and what is still TODO
@@ -50,6 +55,7 @@ claude-team-kit/
 ├── .github/
 │   └── workflows/
 │       └── plugin-ci.yml    validate and eval every pull request
+├── CHANGELOG.md             every release, newest first
 ├── LICENSE                  MIT
 └── .claude/
     └── commands/
@@ -557,6 +563,56 @@ existing installs to the new name.
 
 From the docs: https://code.claude.com/docs/en/plugins/publish
 
+## Versions and channels
+
+Every release bumps `version` in `.claude-plugin/plugin.json`
+and adds its entry to `CHANGELOG.md`. Claude Code compares
+versions: push new commits without a bump, and engineers
+keep the copy they have. `skills/runbooks/release.md` has
+the steps.
+
+### Two channels
+
+Two more marketplaces list the same kit, each from its own
+branch of this repository:
+
+- `architlabs-latest` (`channels/latest.json`): the `latest`
+  branch, each release as soon as it is tagged
+- `architlabs-stable` (`channels/stable.json`): the `stable`
+  branch, a release the latest channel has run without
+  trouble
+
+Each branch holds a release, with its own version in
+`plugin.json`. An engineer adds one channel, not both, by
+its URL:
+
+```bash
+claude plugin marketplace add \
+https://raw.githubusercontent.com/ArchitLabs/\
+claude-team-kit/main/channels/stable.json
+claude plugin install team-kit@architlabs-stable
+```
+
+To promote a release, move `stable` to it:
+`git push origin latest:stable`. Engineers on the stable
+channel get it with `claude plugin update`, or by
+auto-update if they turned it on.
+
+### Plugins that need the kit
+
+`release-notes`, in `plugins/release-notes/`, uses the kit's
+release runbook as of 0.12, so its `plugin.json` asks for
+`team-kit` at `~0.12.0`: any 0.12 patch, never 0.13. When
+an engineer installs it, Claude Code installs the kit too,
+from the highest `team-kit--v<version>` tag in that range.
+`claude plugin tag` makes that tag.
+
+```bash
+claude plugin install release-notes@architlabs-team
+```
+
+Docs: https://code.claude.com/docs/en/plugins/dependencies
+
 ## Sources
 
 - Plugins overview: https://code.claude.com/docs/en/plugins/overview
@@ -579,4 +635,6 @@ From the docs: https://code.claude.com/docs/en/plugins/publish
 - Host and maintain a marketplace: https://code.claude.com/docs/en/plugins/host-marketplace
 - Marketplace reference: https://code.claude.com/docs/en/plugins/marketplace-reference
 - Recommend plugins for your org: https://code.claude.com/docs/en/plugins/relevance
+- Plugin dependencies: https://code.claude.com/docs/en/plugins/dependencies
+- Plugin loading (versions and updates): https://code.claude.com/docs/en/plugins/loading
 - Doctolib case study: https://claude.com/customers/doctolib

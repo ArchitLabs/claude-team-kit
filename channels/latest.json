@@ -1,0 +1,17 @@
+{
+  "name": "architlabs-latest",
+  "description": "Team Kit, latest channel",
+  "owner": {
+    "name": "ArchitLabs"
+  },
+  "plugins": [
+    {
+      "name": "team-kit",
+      "source": {
+        "source": "github",
+        "repo": "ArchitLabs/claude-team-kit",
+        "ref": "latest"
+      }
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   "name": "team-kit",
   "displayName": "Team Kit",
   "description": "Our engineering team's shared Claude Code setup: standards, runbooks, reviewers and safety hooks, built one part at a time",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "author": {
     "name": "ArchitLabs"
   },

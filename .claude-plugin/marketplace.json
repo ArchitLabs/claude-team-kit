@@ -15,6 +15,11 @@
           "cwd": ["**/demo-service"]
         }
       }
+    },
+    {
+      "name": "release-notes",
+      "source": "./plugins/release-notes",
+      "category": "engineering"
     }
   ]
 }
